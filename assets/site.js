@@ -6,7 +6,9 @@
   function getLang() {
     var q = new URLSearchParams(location.search).get('lang');
     if (q === 'zh' || q === 'en') return q;
-    try { return localStorage.getItem('lang') || 'en'; } catch (e) { return 'en'; }
+    try { var saved = localStorage.getItem('lang'); if (saved) return saved; } catch (e) {}
+    var first = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    return /^zh/i.test(first) ? 'zh' : 'en';
   }
   function setLang(l) {
     root.lang = l;
@@ -16,9 +18,24 @@
     render();
   }
   root.lang = getLang();
+  function markLang() {
+    document.querySelectorAll('[data-setlang]').forEach(function (b) {
+      b.setAttribute('aria-checked', b.getAttribute('data-setlang') === root.lang);
+    });
+  }
+  function menu(open) {
+    var m = document.querySelector('.lang-menu'), b = document.querySelector('.lang-btn');
+    if (!m) return;
+    m.hidden = !open; b.setAttribute('aria-expanded', open);
+  }
   document.addEventListener('click', function (e) {
-    if (e.target.closest('.lang')) setLang(root.lang === 'zh' ? 'en' : 'zh');
+    var opt = e.target.closest('[data-setlang]');
+    if (opt) { setLang(opt.getAttribute('data-setlang')); markLang(); menu(false); return; }
+    if (e.target.closest('.lang-btn')) { menu(document.querySelector('.lang-menu').hidden); return; }
+    if (!e.target.closest('.lang-menu')) menu(false);
   });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu(false); });
+  markLang();
 
   /* ---------- publications ---------- */
   var PUBS = window.PUBS || [];
